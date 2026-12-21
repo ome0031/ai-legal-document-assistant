@@ -7,6 +7,8 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import Document
 
+from app.document_processor import extract_text_from_pdf, extract_text_from_docx
+
 from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(
@@ -36,33 +38,33 @@ def hello():
 def run_check():
     return {"status": "running", "application": "AI Legal Document Assistant"}
 
-@app.post("/documents/upload")
-def upload_document(
-    file: UploadFile = File(...),
-    db: Session = Depends(get_db)
-):
 
-    
+@app.post("/documents/upload")
+def upload_document(file: UploadFile = File(...), db: Session = Depends(get_db)):
+
     file_extension = Path(file.filename).suffix.lower()
 
     if file_extension not in [".pdf", ".docx"]:
         raise HTTPException(
-            status_code=400,
-            detail="Only PDF and DOCX files are allowed"
+            status_code=400, detail="Only PDF and DOCX files are allowed"
         )
 
-    
     file_path = UPLOAD_DIR / file.filename
 
-    
     with file_path.open("wb") as buffer:
         shutil.copyfileobj(file.file, buffer)
 
-    
+    if file_extension == ".pdf":
+        extracted_text = extract_text_from_pdf(file_path)
+
+    elif file_extension == ".docx":
+        extracted_text = extract_text_from_docx(file_path)
+
     new_document = Document(
         filename=file.filename,
         file_path=str(file_path),
-        file_type=file_extension.replace(".", "")
+        file_type=file_extension.replace(".", ""),
+        extracted_text=extracted_text,
     )
 
     db.add(new_document)
@@ -73,5 +75,5 @@ def upload_document(
         "message": "Document uploaded successfully",
         "document_id": new_document.id,
         "filename": new_document.filename,
-        "file_type": new_document.file_type
+        "file_type": new_document.file_type,
     }
