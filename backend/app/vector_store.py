@@ -31,12 +31,23 @@ def store_document_chunks(document_id, filename, chunks, embedding_model):
     return len(chunks)
 
 
-def search_similar_chunks(question, embedding_model, number_of_results=3):
 
+def search_similar_chunks(
+    question,
+    embedding_model,
+    document_id,
+    number_of_results=3
+):
+
+    # Convert the question into an embedding
     question_embedding = embedding_model.embed_query(question)
 
+    # Search only inside the selected document
     results = collection.query(
-        query_embeddings=[question_embedding], n_results=number_of_results
+        query_embeddings=[question_embedding],
+        n_results=number_of_results,
+        where={"document_id": str(document_id)}
     )
 
     return results
+
