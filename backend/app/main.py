@@ -11,6 +11,16 @@ from app.document_processor import extract_text_from_pdf, extract_text_from_docx
 
 from fastapi.middleware.cors import CORSMiddleware
 
+from pydantic import BaseModel, Field
+
+from app.RAG import ask_question
+
+
+class QuestionRequest(BaseModel):
+    document_id: int
+    question: str = Field(min_length=1)
+
+
 app = FastAPI(
     title="AI Legal Document Assistant",
     description="AI-powered legal document analysis and contract assistant",
@@ -77,3 +87,16 @@ def upload_document(file: UploadFile = File(...), db: Session = Depends(get_db))
         "filename": new_document.filename,
         "file_type": new_document.file_type,
     }
+
+
+@app.post("/ask")
+def document_question(request: QuestionRequest, db: Session = Depends(get_db)):
+
+    document = db.query(Document).filter(Document.id == request.document_id).first()
+
+    if not document:
+        raise HTTPException(status_code=404, detail="Document not found")
+
+    result = ask_question(question=request.question, document_id=request.document_id)
+
+    return result
