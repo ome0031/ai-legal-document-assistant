@@ -1,0 +1,9 @@
+
+{
+    "liveServer.settings.ignoreFiles": [
+        "**/.vscode/**",
+        "**/.git/**",
+        "**/backend/uploads/**",
+        "**/backend/chroma_db/**"
+    ]
+}

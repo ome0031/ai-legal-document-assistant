@@ -15,6 +15,10 @@ from pydantic import BaseModel, Field
 
 from app.RAG import ask_question
 
+from app.text_chunks import split_text_into_chunks
+from app.embedding_service import get_embedding_model
+from app.vector_store import store_document_chunks
+
 
 class QuestionRequest(BaseModel):
     document_id: int
@@ -81,11 +85,23 @@ def upload_document(file: UploadFile = File(...), db: Session = Depends(get_db))
     db.commit()
     db.refresh(new_document)
 
+    chunks = split_text_into_chunks(extracted_text)
+
+    embedding_model = get_embedding_model()
+
+    stored_count = store_document_chunks(
+        document_id=new_document.id,
+        filename=new_document.filename,
+        chunks=chunks,
+        embedding_model=embedding_model,
+    )
+
     return {
         "message": "Document uploaded successfully",
         "document_id": new_document.id,
         "filename": new_document.filename,
         "file_type": new_document.file_type,
+        "chunks_stored": stored_count,
     }
 
 
